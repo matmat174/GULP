@@ -5,12 +5,15 @@ import {
   CheckCircle2,
   Share2,
   Trash2,
+  ChevronDown,
 } from 'lucide-react';
 import { PERFORMANCE_THRESHOLDS, getTimerColor } from '../utils/performance';
-import { MOCK_BARS } from '../utils/mockData';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import useGeolocation from '../hooks/useGeolocation';
+import { useUser } from '../contexts/UserContext';
+import { subscribeToAllBars } from '../services/barService';
+import { recordPerformance } from '../services/performanceService';
 
 const computeDistance = (lat1, lng1, lat2, lng2) => {
   if (lat1 == null || lng1 == null) return Infinity;
@@ -28,15 +31,29 @@ const computeDistance = (lat1, lng1, lat2, lng2) => {
 };
 
 export default function Gulp({ selectedBar, setSelectedBar }) {
+  const { user } = useUser();
+  const [bars, setBars] = useState([]);
+  const [showBarPicker, setShowBarPicker] = useState(false);
   const [selectedFormat, setSelectedFormat] = useState('Pinte');
-  const [isProMode, setIsProMode] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [time, setTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const [isHolding, setIsHolding] = useState(false);
   const [lastPerf, setLastPerf] = useState(null);
+
+  // Load bars from Firestore
+  useEffect(() => {
+    const unsubscribe = subscribeToAllBars((updatedBars) => {
+      setBars(updatedBars);
+      if (!selectedBar && updatedBars.length > 0) {
+        setSelectedBar(updatedBars[0]);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   const userCoords = useGeolocation();
   const timerRef = useRef(null);
@@ -130,13 +147,37 @@ export default function Gulp({ selectedBar, setSelectedBar }) {
       </div>
 
       <div className="space-y-4">
-        <div className="flex justify-between items-center px-2">
-          <div className="flex items-center gap-2">
-            <span className="font-bold">{selectedBar?.name}</span>
-          </div>
-          <span className={`text-xs px-2 py-1 rounded-full ${distance <= 100 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-            {distance === Infinity || distance == null ? '––' : `${Math.round(distance)}m`}
-          </span>
+        {/* Bar selector */}
+        <div className="relative">
+          <button
+            onClick={() => setShowBarPicker(!showBarPicker)}
+            className="w-full flex justify-between items-center px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl"
+          >
+            <span className="font-bold truncate">{selectedBar?.name || 'Sélectionner un bar'}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={`text-xs px-2 py-0.5 rounded-full ${distance <= 100 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                {distance === Infinity || distance == null ? '––' : `${Math.round(distance)}m`}
+              </span>
+              <ChevronDown size={16} className={`text-zinc-400 transition ${showBarPicker ? 'rotate-180' : ''}`} />
+            </div>
+          </button>
+          {showBarPicker && (
+            <div className="absolute top-full left-0 right-0 mt-1 bg-zinc-900 border border-zinc-700 rounded-xl overflow-hidden z-30 max-h-48 overflow-y-auto">
+              {bars.map((bar) => (
+                <button
+                  key={bar.id}
+                  onClick={() => { setSelectedBar(bar); setShowBarPicker(false); }}
+                  className={`w-full text-left px-4 py-2.5 hover:bg-zinc-800 transition border-b border-zinc-800/50 last:border-0 ${selectedBar?.id === bar.id ? 'bg-[#CEFF00]/10 text-[#CEFF00]' : 'text-white'}`}
+                >
+                  <p className="font-semibold text-sm truncate">{bar.name}</p>
+                  <p className="text-xs text-zinc-500 truncate">{bar.address}, {bar.city}</p>
+                </button>
+              ))}
+              {bars.length === 0 && (
+                <p className="px-4 py-3 text-zinc-500 text-sm text-center">Aucun bar disponible</p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
@@ -214,9 +255,29 @@ export default function Gulp({ selectedBar, setSelectedBar }) {
             <Button
               variant="primary"
               className="p-3"
-              onClick={() => {
-                setLastPerf(null);
-                alert('Enregistré !');
+              disabled={saving}
+              onClick={async () => {
+                if (!user || !selectedBar) return;
+                try {
+                  setSaving(true);
+                  await recordPerformance({
+                    userId: user.id,
+                    userName: user.name,
+                    groupId: null,
+                    barId: selectedBar.id,
+                    barName: selectedBar.name,
+                    format: selectedFormat,
+                    timeInSeconds: parseFloat(lastPerf),
+                    distance: Math.round(distance),
+                    latitude: userCoords.lat,
+                    longitude: userCoords.lng,
+                  });
+                  setLastPerf(null);
+                } catch (err) {
+                  console.error('Save error:', err);
+                } finally {
+                  setSaving(false);
+                }
               }}
             >
               <CheckCircle2 size={20} />

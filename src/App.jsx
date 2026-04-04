@@ -6,12 +6,11 @@ import Groups from './pages/Groups';
 import Gulp from './pages/Gulp';
 import Ranking from './pages/Ranking';
 import Profile from './pages/Profile';
-import { MOCK_BARS } from './utils/mockData';
 import './index.css';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('gulp');
-  const [selectedBar, setSelectedBar] = useState(MOCK_BARS[0]);
+  const [selectedBar, setSelectedBar] = useState(null);
   const [isProMode, setIsProMode] = useState(false);
 
   return (

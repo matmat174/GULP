@@ -6,3 +6,102 @@
 :root {
   --color-neon: #CEFF00;
 }
+
+/* PWA / Add to Home Screen optimizations */
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Scrollbar styling */
+.overflow-y-auto::-webkit-scrollbar {
+  width: 0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Leaflet Map Styling */
+.leaflet-container {
+  background-color: #000000;
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  background-color: #111111;
+  border-radius: 0.75rem;
+  border: 2px solid #CEFF00;
+  box-shadow: 0 0 15px rgba(206, 255, 0, 0.2);
+}
+
+.leaflet-popup-content {
+  color: #ffffff;
+  margin: 10px 12px;
+}
+
+.leaflet-popup-tip {
+  background-color: #111111;
+  border-top-color: #CEFF00;
+}
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out,
+.leaflet-control-attribution {
+  background-color: rgba(0, 0, 0, 0.8) !important;
+  color: #CEFF00 !important;
+  border: 1px solid #CEFF00 !important;
+}
+
+.leaflet-control-zoom-in:hover,
+.leaflet-control-zoom-out:hover {
+  background-color: rgba(206, 255, 0, 0.2) !important;
+}
+
+.leaflet-control-attribution {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+  font-size: 9px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #CEFF00 !important;
+}
+
+/* Custom Marker Styling */
+.marker-partner {
+  filter: drop-shadow(0 0 8px rgba(206, 255, 0, 0.6));
+  background: none !important;
+  border: none !important;
+}
+
+.marker-standard {
+  background: none !important;
+  border: none !important;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in-from-bottom {
+  animation: slideUp 0.3s ease-out;
+}
+
